@@ -1,0 +1,5 @@
+﻿finanzas.db
+.env
+__pycache__/
+venv/
+.venv/

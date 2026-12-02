@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agente Financiero AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome (Iconos) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Configuración personalizada de animación -->
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- ========================================== -->
+    <!-- PANEL IZQUIERDO: MI ECONOMÍA (1/3 de pantalla) -->
+    <!-- ========================================== -->
+    <aside class="w-full md:w-1/3 bg-white border-r border-gray-200 flex flex-col h-full z-10 shadow-sm">
+        
+        <!-- Encabezado del Panel -->
+        <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white p-2 rounded-xl">
+                    <i class="fa-solid fa-wallet text-lg"></i>
+                </div>
+                <h1 class="text-xl font-bold text-gray-900">Mi Economía</h1>
+            </div>
+            <!-- Botón Agregar Fondos -->
+            <button id="btn-agregar-fondos" class="bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-plus text-xs"></i> Ingreso
+            </button>
+        </div>
+
+        <!-- Contenido Escroleable del Panel -->
+        <div class="p-5 overflow-y-auto flex-1 space-y-5">
+            
+            <!-- Tarjetas Principales de Resumen -->
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Tarjeta Gastado -->
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                    <p class="text-xs text-gray-500 font-medium mb-1">Gastado</p>
+                    <p id="monto-gastado" class="text-xl font-extrabold text-gray-900">$0.00</p>
+                </div>
+                
+                <!-- Tarjeta Disponible -->
+                <div id="tarjeta-disponible" class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+                    <p id="label-disponible" class="text-xs text-emerald-700 font-medium mb-1">Disponible</p>
+                    <p id="monto-disponible" class="text-xl font-extrabold text-emerald-900">$0.00</p>
+                </div>
+            </div>
+
+            <!-- Tarjeta Interactivable: Dinero Comprometido (Suscripciones) -->
+            <div onclick="abrirModalSuscripciones()" class="bg-purple-50 hover:bg-purple-100/80 p-4 rounded-2xl border border-purple-100 cursor-pointer transition-all flex items-center justify-between group shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="bg-purple-200 text-purple-700 p-2 rounded-xl">
+                        <i class="fa-solid fa-bell text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-purple-700 font-semibold">Dinero Comprometido</p>
+                        <p id="monto-comprometido" class="text-lg font-bold text-purple-900">$0.00</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-purple-400 group-hover:translate-x-1 transition-transform"></i>
+            </div>
+
+            <!-- Módulo Visual: Metas de Ahorro -->
+            <div class="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-blue-500 text-white p-1.5 rounded-lg text-xs">
+                            <i class="fa-solid fa-piggy-bank"></i>
+                        </div>
+                        <h2 class="text-xs font-bold text-gray-900">Metas de Ahorro</h2>
+                    </div>
+                    <button onclick="crearNuevaMeta()" class="text-blue-600 hover:text-blue-700 text-xs font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-plus text-[10px]"></i> Nueva
+                    </button>
+                </div>
+
+                <!-- Lista Dinámica de Metas con Barras de Progreso -->
+                <div id="lista-metas" class="space-y-3 max-h-48 overflow-y-auto pr-1">
+                    <!-- Renderizado por JS -->
+                </div>
+            </div>
+
+            <!-- Filtro Integrado de Fecha (Calendario) -->
+            <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <span class="text-xs font-semibold text-gray-500 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-day text-blue-500"></i> Filtrar fecha:
+                </span>
+                
+                <div class="relative">
+                    <button class="bg-white border border-gray-200 text-gray-700 px-3 py-1 rounded-lg text-xs font-semibold shadow-sm flex items-center gap-1.5 hover:bg-gray-50">
+                        <span id="texto-fecha-display">Hoy</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-gray-400"></i>
+                    </button>
+                    <!-- Input Date transparente superpuesto -->
+                    <input type="date" id="input-calendario" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                </div>
+            </div>
+
+            <!-- Gráfico de Dona (Chart.js) -->
+            <div class="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm h-48 relative flex items-center justify-center">
+                <canvas id="gastosChart"></canvas>
+            </div>
+
+            <!-- Sección de Últimos Movimientos -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-gray-900">Últimos Movimientos</h2>
+                </div>
+
+                <!-- Lista Dinámica -->
+                <ul id="lista-transacciones" class="space-y-2">
+                    <!-- Los elementos <li> se renderizan dinámicamente desde app.js -->
+                </ul>
+
+                <!-- Botón Paginación "Ver más" -->
+                <button id="btn-ver-mas" class="hidden w-full py-2.5 mt-2 bg-gray-50 hover:bg-gray-100 text-gray-600 font-semibold rounded-xl text-xs transition-colors text-center border border-gray-200">
+                    Ver más movimientos
+                </button>
+            </div>
+
+        </div>
+    </aside>
+
+    <!-- ========================================== -->
+    <!-- PANEL DERECHO: ASISTENTE AI CHATBOT (2/3 de pantalla) -->
+    <!-- ========================================== -->
+    <main class="w-full md:w-2/3 flex flex-col h-full bg-slate-50">
+        
+        <!-- Header del Chatbot -->
+        <header class="p-4 bg-white border-b border-gray-200 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-full flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div>
+                    <h2 class="font-bold text-gray-900 text-sm">Agente Finanzas</h2>
+                    <p class="text-xs text-emerald-600 font-medium">En línea</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Historial Conversacional del Chat -->
+        <div id="chat-container" class="flex-1 p-5 overflow-y-auto space-y-4">
+            
+            <!-- Mensaje Inicial de Bienvenida -->
+            <div class="flex items-start gap-2 justify-start animate-fade-in">
+                <div class="w-8 h-8 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-full flex items-center justify-center text-white flex-shrink-0 shadow-md">
+                    <i class="fa-solid fa-robot text-sm"></i>
+                </div>
+                <div class="p-4 bg-white rounded-2xl rounded-tl-none border border-gray-100 shadow-sm max-w-[80%]">
+                    <p class="text-sm text-gray-800">
+                        ¡Hola! Soy tu asistente financiero. Escríbeme tus gastos en lenguaje natural (ej. <span class="font-medium text-blue-600">"Hoy gasté $150 en tacos"</span> o <span class="font-medium text-blue-600">"Ayer pagué $200 de Netflix"</span>) y los registraré automáticamente.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Formulario e Input de Texto -->
+        <div class="p-4 bg-white border-t border-gray-200 shadow-lg">
+            <form id="chat-form" class="flex gap-2 max-w-4xl mx-auto">
+                <input 
+                    type="text" 
+                    id="chat-input" 
+                    placeholder="Escribe un gasto o pregunta..." 
+                    autocomplete="off"
+                    class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                >
+                <button 
+                    type="submit" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center shadow-md shadow-blue-500/20"
+                >
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL VENTANA EMERGENTE: DINERO COMPROMETIDO -->
+    <!-- ========================================== -->
+    <div id="modal-suscripciones" onclick="cerrarModalSuscripciones()" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        
+        <!-- Contenedor del Modal -->
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl relative animate-fade-in">
+            
+            <!-- Botón X superior -->
+            <button onclick="cerrarModalSuscripciones()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- Título del Modal -->
+            <div class="flex items-center gap-3 mb-4">
+                <div class="bg-purple-100 text-purple-600 p-2.5 rounded-xl">
+                    <i class="fa-solid fa-bell text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Dinero Comprometido</h3>
+                    <p class="text-xs text-gray-500">Gastos fijos y suscripciones recurrentes</p>
+                </div>
+            </div>
+            
+            <!-- Lista Dinámica de Suscripciones -->
+            <ul id="lista-suscripciones-modal" class="space-y-2 max-h-60 overflow-y-auto mb-5 pr-1">
+                <!-- Se llena mediante abrirModalSuscripciones() en app.js -->
+            </ul>
+
+            <!-- Botón inferior para cerrar -->
+            <div class="flex justify-end border-t border-gray-100 pt-3">
+                <button onclick="cerrarModalSuscripciones()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm transition-colors">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Principal de Lógica de la Aplicación -->
+    <script src="app.js"></script>
+</body>
+</html>
